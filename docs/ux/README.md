@@ -36,6 +36,7 @@ docs/ux/
 │   │   ├── application-tracker.md  Status select, status timeline (edit/delete nodes), follow-ups
 │   │   └── application-documents.md  Tailored resume / cover letter cards (incl. Download PDF)
 │   │   └── application-notes.md  Free-text activity notes (add / delete, newest first)
+│   │   └── rejection-analysis.md  Rejection message capture + AI cause analysis + hints (drawer/workspace)
 │   ├── placeholders/
 │   │   └── placeholders.md      Placeholders page (personal-detail form)
 │   ├── roadmaps/
@@ -129,9 +130,11 @@ docs/ux/
 The current product focus is the **Jobs** workspace:
 
 - Browse jobs with infinite scrolling (`docs/ux/features/jobs/page.md`).
-- **Dashboard** — overview with stats, source/recommendation/application-status
-  distribution charts and a paginated sources table
-  (`docs/ux/features/dashboard/page.md`).
+- **Dashboard** — overview with stats, application-status/recommendation/source
+  distribution charts, a paginated sources table and the rejection-insights
+  aggregate panel
+  (`docs/ux/features/dashboard/page.md`,
+  `docs/ux/features/applications/rejection-analysis.md`).
 - Import jobs via the Add Job drawer (`docs/ux/features/jobs/add-job.md`).
 - Import a job by dragging a link into the page (`docs/ux/flows/jobs/drag-drop-job.md`).
 - Import a job by pressing Ctrl/Cmd+V with a copied link (`docs/ux/flows/jobs/paste-to-add-job.md`).

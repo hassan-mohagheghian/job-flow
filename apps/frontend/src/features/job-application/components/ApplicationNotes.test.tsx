@@ -18,6 +18,8 @@ const sampleApplication: ApplicationDetail = {
   job_id: 'job-1',
   status: 'applied',
   applied_at: null,
+  rejection_note: null,
+  rejection_analysis: null,
   created_at: null,
   updated_at: null,
   status_timeline: [],

@@ -15,13 +15,16 @@ from applications.application.services.application_service import ApplicationSer
 from applications.application.services.document_service import DocumentService
 from applications.application.services.follow_up_service import FollowUpService
 from applications.application.services.note_service import NoteService
+from applications.application.services.rejection_analysis_service import RejectionAnalysisService
 from applications.application.services.status_event_service import StatusEventService
 from applications.domain.entities.application import ApplicationStatus, DocumentType
+from applications.domain.entities.rejection_analysis import RejectionCause
 from applications.infrastructure import (
     SQLAlchemyApplicationRepository,
     SQLAlchemyDocumentRepository,
     SQLAlchemyFollowUpRepository,
     SQLAlchemyNoteRepository,
+    SQLAlchemyRejectionAnalysisRepository,
     SQLAlchemyStatusEventRepository,
 )
 from applications.presentation.api.schemas.applications import (
@@ -36,6 +39,10 @@ from applications.presentation.api.schemas.applications import (
     CreateNoteRequest,
     DeleteResponse,
     GenerateResponse,
+    RejectionInsightCauseSchema,
+    RejectionInsightItemSchema,
+    RejectionInsightsResponse,
+    RejectionAnalysisSchema,
     UpdateApplicationRequest,
     UpdateDocumentRequest,
     UpdateFollowUpRequest,
@@ -53,6 +60,8 @@ from dependencies import (
     get_note_service,
     get_placeholder_service,
     get_processing_execution_repo,
+    get_rejection_analysis_repo,
+    get_rejection_analysis_service,
     get_status_event_repo,
     get_status_event_service,
 )
@@ -93,6 +102,7 @@ def _detail(
     application_id: str,
     placeholder_service=None,
     note_repo: SQLAlchemyNoteRepository | None = None,
+    rejection_repo: SQLAlchemyRejectionAnalysisRepository | None = None,
 ) -> ApplicationDetailResponse:
     application = application_repo.get_by_id(application_id)
     if not application:
@@ -103,6 +113,9 @@ def _detail(
         _fill_documents(document_repo.list_for_application(application_id), placeholder_service),
         status_event_repo.list_for_application(application_id),
         notes=note_repo.list_for_application(application_id) if note_repo else None,
+        rejection_analysis=(
+            rejection_repo.get_by_application_id(application_id) if rejection_repo else None
+        ),
     )
 
 
@@ -138,6 +151,7 @@ def get_application_by_job(
     document_repo: SQLAlchemyDocumentRepository = Depends(get_document_repo),
     status_event_repo: SQLAlchemyStatusEventRepository = Depends(get_status_event_repo),
     note_repo: SQLAlchemyNoteRepository = Depends(get_note_repo),
+    rejection_repo: SQLAlchemyRejectionAnalysisRepository = Depends(get_rejection_analysis_repo),
     placeholder_service=Depends(get_placeholder_service),
 ):
     application = application_repo.get_by_job_id(job_id)
@@ -149,7 +163,21 @@ def get_application_by_job(
         _fill_documents(document_repo.list_for_application(application["id"]), placeholder_service),
         status_event_repo.list_for_application(application["id"]),
         notes=note_repo.list_for_application(application["id"]),
+        rejection_analysis=rejection_repo.get_by_application_id(application["id"]),
     )
+
+
+@router.get("/rejection-insights", response_model=RejectionInsightsResponse)
+def get_rejection_insights(
+    rejection_service: RejectionAnalysisService = Depends(get_rejection_analysis_service),
+):
+    """Aggregated rejection-cause insights across the user's applications.
+
+    Counts rejected vs analysed applications, the top rejection causes and the
+    most recent analyses (enriched with the job title / company as logical
+    references — AGENTS.md rule 15).
+    """
+    return rejection_service.insights()
 
 
 @router.post("", status_code=http_status.HTTP_201_CREATED, response_model=ApplicationDetailResponse)
@@ -160,6 +188,7 @@ def create_application(
     document_repo: SQLAlchemyDocumentRepository = Depends(get_document_repo),
     status_event_repo: SQLAlchemyStatusEventRepository = Depends(get_status_event_repo),
     note_repo: SQLAlchemyNoteRepository = Depends(get_note_repo),
+    rejection_repo: SQLAlchemyRejectionAnalysisRepository = Depends(get_rejection_analysis_repo),
     placeholder_service=Depends(get_placeholder_service),
 ):
     stored = service.create(body.job_id, seen_at=body.seen_at)
@@ -169,6 +198,7 @@ def create_application(
         _fill_documents(document_repo.list_for_application(stored["id"]), placeholder_service),
         status_event_repo.list_for_application(stored["id"]),
         notes=note_repo.list_for_application(stored["id"]),
+        rejection_analysis=rejection_repo.get_by_application_id(stored["id"]),
     )
 
 
@@ -182,6 +212,7 @@ def update_application(
     document_repo: SQLAlchemyDocumentRepository = Depends(get_document_repo),
     status_event_repo: SQLAlchemyStatusEventRepository = Depends(get_status_event_repo),
     note_repo: SQLAlchemyNoteRepository = Depends(get_note_repo),
+    rejection_repo: SQLAlchemyRejectionAnalysisRepository = Depends(get_rejection_analysis_repo),
     placeholder_service=Depends(get_placeholder_service),
 ):
     data = body.model_dump(exclude_unset=True)
@@ -194,6 +225,7 @@ def update_application(
         application_id,
         placeholder_service,
         note_repo=note_repo,
+        rejection_repo=rejection_repo,
     )
 
 
@@ -293,6 +325,31 @@ def generate_document(
         raise NotFoundError(f"Application {application_id} not found")
     execution_id = _dispatch(exec_repo, _EXECUTION_TYPE_BY_DOCUMENT[document_type], application_id, user_id=application_repo._user_id)
     return GenerateResponse(execution_id=execution_id, status="queued", artifact=document_type)
+
+
+@router.post(
+    "/{application_id}/rejection-analysis/generate",
+    status_code=http_status.HTTP_202_ACCEPTED,
+    response_model=GenerateResponse,
+)
+def generate_rejection_analysis(
+    application_id: str,
+    application_repo: SQLAlchemyApplicationRepository = Depends(get_application_repo),
+    exec_repo: SQLAlchemyProcessingExecutionRepository = Depends(get_processing_execution_repo),
+):
+    """Queue an AI rejection-cause analysis for the application.
+
+    The rejection message is optional: when the user saved one it grounds the
+    analysis, otherwise the analysis works from the tracked context (job
+    analysis, company intelligence, timeline, notes).
+    """
+    application = application_repo.get_by_id(application_id)
+    if not application:
+        raise NotFoundError(f"Application {application_id} not found")
+    execution_id = _dispatch(
+        exec_repo, ExecutionType.REJECTION_ANALYSIS, application_id, user_id=application_repo._user_id
+    )
+    return GenerateResponse(execution_id=execution_id, status="queued", artifact="rejection_analysis")
 
 
 @router.patch("/documents/{document_id}", response_model=ApplicationDocumentSchema)

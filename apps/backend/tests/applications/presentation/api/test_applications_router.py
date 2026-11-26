@@ -477,3 +477,142 @@ class TestGenerationDispatchAPI:
     def test_generate_missing_application_404(self, client):
         resp = client.post("/api/applications/nope/roadmap/generate")
         assert resp.status_code == 404
+
+
+class TestRejectionAnalysisAPI:
+    def test_generate_rejection_analysis_queues_execution(self, client, sa_session):
+        job = _create_job(sa_session)
+        app = _create_application(sa_session, job.id)
+        resp = client.post(f"/api/applications/{app.id}/rejection-analysis/generate")
+        assert resp.status_code == 202
+        body = resp.json()
+        assert body["artifact"] == "rejection_analysis"
+        assert body["status"] == "queued"
+        execution = sa_session.query(ProcessingExecutionModel).filter(
+            ProcessingExecutionModel.id == body["execution_id"]
+        ).first()
+        assert execution is not None
+        assert execution.execution_type == "rejection_analysis"
+        assert execution.target_type == "application"
+        assert execution.target_id == app.id
+
+    def test_generate_rejection_analysis_missing_404(self, client):
+        resp = client.post("/api/applications/nope/rejection-analysis/generate")
+        assert resp.status_code == 404
+
+    def test_detail_includes_rejection_note_and_analysis(self, client, sa_session):
+        from applications.infrastructure.models.application_model import RejectionAnalysisModel
+        job = _create_job(sa_session)
+        app = _create_application(
+            sa_session,
+            job.id,
+            status="rejected",
+            rejection_note="We decided to move forward with other candidates.",
+        )
+        sa_session.add(
+            RejectionAnalysisModel(
+                id=str(uuid.uuid7()),
+                application_id=app.id,
+                payload='{"summary": "stage mismatch", "primary_cause": '
+                '{"category": "skills_match", "label": "Kafka", "confidence": 0.4, '
+                '"evidence": ["no kafka"]}, "gaps": ["kafka"], '
+                '"preparation_hints": ["build kafka project"]}',
+                cause_category="skills_match",
+                summary="stage mismatch",
+                rejection_note="We decided to move forward with other candidates.",
+                generated_at="2026-10-30T10:00:00+00:00",
+                user_id="test-user",
+            )
+        )
+        sa_session.commit()
+
+        detail = client.get(f"/api/applications/by-job/{job.id}").json()
+        assert detail["rejection_note"] == "We decided to move forward with other candidates."
+        analysis = detail["rejection_analysis"]
+        assert analysis["cause_category"] == "skills_match"
+        assert analysis["summary"] == "stage mismatch"
+        assert analysis["payload"]["primary_cause"]["confidence"] == 0.4
+        assert analysis["generated_at"] == "2026-10-30T10:00:00+00:00"
+
+    def test_detail_without_analysis_uses_null(self, client, sa_session):
+        job = _create_job(sa_session)
+        _create_application(sa_session, job.id, status="rejected")
+        detail = client.get(f"/api/applications/by-job/{job.id}").json()
+        assert detail["rejection_note"] is None
+        assert detail["rejection_analysis"] is None
+
+    def test_update_rejection_note(self, client, sa_session):
+        job = _create_job(sa_session)
+        app = _create_application(sa_session, job.id)
+        resp = client.patch(
+            f"/api/applications/{app.id}",
+            json={"status": "rejected", "rejection_note": "Not enough experience."},
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["status"] == "rejected"
+        assert body["rejection_note"] == "Not enough experience."
+
+        cleared = client.patch(f"/api/applications/{app.id}", json={"rejection_note": None})
+        assert cleared.json()["rejection_note"] is None
+
+    def test_rejection_insights_aggregates_rejected_only(self, client, sa_session):
+        from applications.infrastructure.models.application_model import RejectionAnalysisModel
+
+        def _analysis(application_id, category, summary):
+            return RejectionAnalysisModel(
+                id=str(uuid.uuid7()),
+                application_id=application_id,
+                payload='{"summary": "%s", "primary_cause": {"category": "%s", '
+                '"label": "L", "confidence": 0.5, "evidence": []}, "gaps": [], '
+                '"preparation_hints": ["hint one"]}' % (summary, category),
+                cause_category=category,
+                summary=summary,
+                rejection_note="",
+                generated_at="2026-10-30T10:00:00+00:00",
+                user_id="test-user",
+            )
+
+        rejected_a = _create_job(sa_session, title="Backend Engineer", company="Acme")
+        rejected_b = _create_job(sa_session, title="Kafka Engineer", url="https://b.example")
+        rejected_none = _create_job(sa_session, title="No Analysis", url="https://c.example")
+        other_status = _create_job(sa_session, title="Applied Only", url="https://d.example")
+        other_user = _create_job(sa_session, title="Other User", url="https://e.example")
+
+        app_a = _create_application(sa_session, rejected_a.id, status="rejected")
+        app_b = _create_application(sa_session, rejected_b.id, status="rejected")
+        _create_application(sa_session, rejected_none.id, status="rejected")
+        app_other_status = _create_application(sa_session, other_status.id, status="applied")
+        _create_application(sa_session, other_user.id, status="rejected", user_id="someone")
+
+        sa_session.add(_analysis(app_a.id, "skills_match", "missing kafka"))
+        sa_session.add(_analysis(app_b.id, "skills_match", "missing kafka again"))
+        sa_session.add(_analysis(app_other_status.id, "experience_level", "too junior"))
+        sa_session.commit()
+
+        resp = client.get("/api/applications/rejection-insights")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["rejected_total"] == 3
+        assert body["analyzed_total"] == 2
+        assert body["top_causes"] == [
+            {"category": "skills_match", "label": "Skills not matching", "count": 2}
+        ]
+        recent = body["recent"]
+        assert len(recent) == 2
+        first = next(r for r in recent if r["application_id"] == app_b.id)
+        assert first["job_title"] == "Kafka Engineer"
+        assert first["company"] == "Tech Corp"
+        assert first["cause_label"] == "Skills not matching"
+        assert first["first_hint"] == "hint one"
+        assert first["has_message"] is False
+
+    def test_rejection_insights_empty(self, client):
+        resp = client.get("/api/applications/rejection-insights")
+        assert resp.status_code == 200
+        assert resp.json() == {
+            "rejected_total": 0,
+            "analyzed_total": 0,
+            "top_causes": [],
+            "recent": [],
+        }

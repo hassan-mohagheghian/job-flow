@@ -11,6 +11,7 @@ import type {
   CreateNoteInput,
   DeleteResponse,
   GenerateResponse,
+  RejectionInsights,
   UpdateApplicationInput,
   UpdateFollowUpInput,
 } from './types'
@@ -42,6 +43,10 @@ export const applicationApi = {
     api.post<GenerateResponse>(`/applications/${applicationId}/roadmap/generate`),
   generateDocument: (applicationId: string, documentType: ApplicationDocumentType) =>
     api.post<GenerateResponse>(`/applications/${applicationId}/documents/${documentType}/generate`),
+  generateRejectionAnalysis: (applicationId: string) =>
+    api.post<GenerateResponse>(`/applications/${applicationId}/rejection-analysis/generate`),
+  rejectionInsights: () =>
+    api.get<RejectionInsights>(`/applications/rejection-insights`),
   updateDocument: (documentId: string, content: string) =>
     api.patch<ApplicationDocument>(`/applications/documents/${documentId}`, { content }),
   deleteDocument: (documentId: string) =>

@@ -11,10 +11,15 @@ from typing import Any
 
 from applications.domain.entities.application import Application, ApplicationStatus
 from applications.domain.event_publisher import ApplicationEventPublisher, InMemoryEventCollector
-from applications.domain.events import ApplicationCreated, ApplicationStatusChanged, ApplicationUpdated
+from applications.domain.events import (
+    ApplicationCreated,
+    ApplicationRejectionNoteUpdated,
+    ApplicationStatusChanged,
+    ApplicationUpdated,
+)
 from shared.application.exceptions import NotFoundError, ValidationError
 
-_UPDATABLE = ("status", "applied_at")
+_UPDATABLE = ("status", "applied_at", "rejection_note")
 
 
 class ApplicationService:
@@ -79,10 +84,12 @@ class ApplicationService:
         return stored
 
     def update(self, application_id: str, data: dict[str, Any]) -> dict[str, Any]:
-        """Update status and/or applied date. Applied date may be cleared with None.
+        """Update status, applied date and/or the optional rejection note.
 
-        A status change also records a timeline event; its time defaults to now
-        but may be overridden with ``timeline_at``.
+        Applied date may be cleared with None. A status change also records a
+        timeline event; its time defaults to now but may be overridden with
+        ``timeline_at``. ``rejection_note`` stores the (optional) raw rejection
+        message (usually pasted from an email); empty/None clears it.
         """
         current = self._repo.get_by_id(application_id)
         if not current:
@@ -100,11 +107,25 @@ class ApplicationService:
                 update["status"] = data["status"]
         if "applied_at" in data:
             update["applied_at"] = data["applied_at"] or None
+        rejection_note_changed = False
+        if "rejection_note" in data:
+            note = str(data["rejection_note"] or "").strip() or None
+            if note != current.get("rejection_note"):
+                rejection_note_changed = True
+            update["rejection_note"] = note
 
         if not any(k in update for k in _UPDATABLE):
             return current
 
         stored = self._repo.update(application_id, update) or current
+
+        if rejection_note_changed:
+            self._emit(
+                ApplicationRejectionNoteUpdated(
+                    aggregate_id=application_id,
+                    application_id=application_id,
+                )
+            )
 
         if status_changed and self._timeline_repo:
             changed_at = data.get("timeline_at") or now

@@ -11,6 +11,8 @@ vi.mock('@/entities/application/api', () => ({
     getByJob: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
+    generateRejectionAnalysis: vi.fn(),
+    rejectionInsights: vi.fn(),
   },
 }))
 
@@ -111,5 +113,111 @@ describe('TrackingStatusSelect', () => {
     )
 
     expect(await screen.findByRole('button', { name: /mark expired/i })).toBeInTheDocument()
+  })
+
+  it('opens the optional rejection dialog before marking rejected and saves the note', async () => {
+    vi.mocked(applicationApi.getByJob).mockResolvedValue(sampleApplication as never)
+    vi.mocked(applicationApi.update).mockResolvedValue({
+      ...sampleApplication,
+      status: 'rejected',
+      rejection_note: 'We moved forward with others.',
+    } as never)
+    vi.mocked(applicationApi.generateRejectionAnalysis).mockResolvedValue({
+      execution_id: 'exec-1',
+      status: 'queued',
+      artifact: 'rejection_analysis',
+    } as never)
+    const user = userEvent.setup()
+    renderSelect()
+
+    const trigger = await screen.findByRole('combobox')
+    trigger.focus()
+    await user.keyboard('{ArrowDown}')
+    await user.click(await screen.findByRole('option', { name: 'rejected' }))
+
+    // No PATCH happens until the dialog confirms.
+    expect(applicationApi.update).not.toHaveBeenCalled()
+
+    await user.type(
+      await screen.findByPlaceholderText(/paste the rejection message/i),
+      'We moved forward with others.',
+    )
+    await user.click(screen.getByRole('button', { name: /confirm rejection/i }))
+
+    await waitFor(() => {
+      expect(applicationApi.update).toHaveBeenCalledWith('app-1', {
+        status: 'rejected',
+        rejection_note: 'We moved forward with others.',
+      })
+    })
+    expect(applicationApi.generateRejectionAnalysis).toHaveBeenCalledWith('app-1')
+  })
+
+  it('rejects without analysis-blocking when the message is left empty', async () => {
+    vi.mocked(applicationApi.getByJob).mockResolvedValue({
+      ...sampleApplication,
+      rejection_note: null,
+      rejection_analysis: null,
+    } as never)
+    vi.mocked(applicationApi.update).mockResolvedValue(sampleApplication as never)
+    vi.mocked(applicationApi.generateRejectionAnalysis).mockResolvedValue({
+      execution_id: 'exec-1',
+      status: 'queued',
+      artifact: 'rejection_analysis',
+    } as never)
+    const user = userEvent.setup()
+    renderSelect()
+
+    const trigger = await screen.findByRole('combobox')
+    trigger.focus()
+    await user.keyboard('{ArrowDown}')
+    await user.click(await screen.findByRole('option', { name: 'rejected' }))
+    await user.click(await screen.findByRole('button', { name: /confirm rejection/i }))
+
+    await waitFor(() => {
+      expect(applicationApi.update).toHaveBeenCalledWith('app-1', {
+        status: 'rejected',
+        rejection_note: null,
+      })
+    })
+    // The analysis still auto-queues: the message is optional, not the run.
+    expect(applicationApi.generateRejectionAnalysis).toHaveBeenCalledWith('app-1')
+  })
+
+  it('does not change the status when the rejection dialog is cancelled', async () => {
+    vi.mocked(applicationApi.getByJob).mockResolvedValue(sampleApplication as never)
+    const user = userEvent.setup()
+    renderSelect()
+
+    const trigger = await screen.findByRole('combobox')
+    trigger.focus()
+    await user.keyboard('{ArrowDown}')
+    await user.click(await screen.findByRole('option', { name: 'rejected' }))
+    await user.click(await screen.findByRole('button', { name: /cancel/i }))
+
+    expect(applicationApi.update).not.toHaveBeenCalled()
+    expect(applicationApi.generateRejectionAnalysis).not.toHaveBeenCalled()
+  })
+
+  it('treats selecting rejected while already rejected as a no-op', async () => {
+    vi.mocked(applicationApi.getByJob).mockResolvedValue({
+      ...sampleApplication,
+      status: 'rejected',
+      rejection_note: null,
+      rejection_analysis: null,
+    } as never)
+    vi.mocked(applicationApi.update).mockResolvedValue(sampleApplication as never)
+    const user = userEvent.setup()
+    renderSelect()
+
+    const trigger = await screen.findByRole('combobox')
+    trigger.focus()
+    await user.keyboard('{ArrowDown}')
+    await user.click(await screen.findByRole('option', { name: 'rejected' }))
+
+    // Radix Select does not re-emit the active value: no dialog and no PATCH.
+    expect(screen.queryByText(/record the application as rejected/i)).not.toBeInTheDocument()
+    expect(applicationApi.update).not.toHaveBeenCalled()
+    expect(applicationApi.generateRejectionAnalysis).not.toHaveBeenCalled()
   })
 })

@@ -16,6 +16,7 @@ import {
 import { useApplicationGeneration } from '../hooks/useApplicationGeneration'
 import { WorkspaceHeader } from './WorkspaceHeader'
 import { ApplicationTracker } from './ApplicationTracker'
+import { RejectionSection } from './RejectionSection'
 import { RoadmapSection } from './RoadmapSection'
 import { ApplicationDocuments } from './ApplicationDocuments'
 import { ApplicationNotes } from './ApplicationNotes'
@@ -190,6 +191,12 @@ export function ApplicationWorkspace({ jobId }: ApplicationWorkspaceProps) {
           <ApplicationSection title="Application">
             <ApplicationTracker application={app} />
           </ApplicationSection>
+
+          {app.status === 'rejected' && (
+            <ApplicationSection title="Rejection">
+              <RejectionSection application={app} />
+            </ApplicationSection>
+          )}
 
           <ApplicationSection title="Roadmap">
             <RoadmapSection

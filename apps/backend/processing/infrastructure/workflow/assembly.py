@@ -11,10 +11,14 @@ from __future__ import annotations
 from typing import Any
 
 from ai.infrastructure.service import get_llm_service
+from applications.domain.event_publisher import InMemoryEventCollector
 from applications.infrastructure import (
     SQLAlchemyApplicationRepository,
     SQLAlchemyDocumentRepository,
+    SQLAlchemyNoteRepository,
+    SQLAlchemyStatusEventRepository,
 )
+from applications.infrastructure import SQLAlchemyRejectionAnalysisRepository
 from candidates.application.services.candidate_extract_service import CandidateExtractService
 from candidates.domain.event_publisher import InMemoryEventCollector
 from candidates.infrastructure import (
@@ -42,6 +46,7 @@ from processing.application.workflows.candidate_source_preparation import Candid
 from processing.application.workflows.company_analysis import CompanyAnalysisGraph
 from processing.application.workflows.company_context_preparation import CompanyContextPreparationGraph
 from processing.application.workflows.application_intelligence import ApplicationIntelligenceGraph
+from processing.application.workflows.rejection_analysis import RejectionAnalysisGraph
 from processing.application.workflows.roadmap_generation import RoadmapGenerationGraph
 from processing.application.workflows.job_analysis import JobAnalysisGraph
 from processing.application.workflows.job_context_preparation import JobContextPreparationGraph
@@ -191,6 +196,29 @@ def build_application_intelligence_graph(session: Any, user_id: str = "") -> App
         document_repo=SQLAlchemyDocumentRepository(session),
         llm_service=get_llm_service(),
         event_publisher=RedisProcessingEventPublisher(user_id=user_id),
+    )
+
+
+def build_rejection_analysis_graph(session: Any, user_id: str = "") -> RejectionAnalysisGraph:
+    """Build the Rejection Analysis graph with production adapters."""
+    return RejectionAnalysisGraph(
+        application_repo=SQLAlchemyApplicationRepository(session),
+        job_service=JobService(SQLAlchemyJobRepository(session, user_id=user_id)),
+        analysis_repo=SQLAlchemyJobAnalysisRepository(session, user_id=user_id),
+        company_service=CompanyService(
+            SQLAlchemyCompanyRepository(session, user_id=user_id),
+            SQLAlchemyCompanyIntelligenceRepository(session),
+            SQLAlchemyCompanyLinkRepository(session),
+            city_service=_city_service(session, user_id),
+        ),
+        intelligence_repo=SQLAlchemyCompanyIntelligenceRepository(session),
+        profile_repo=SQLAlchemyCandidateProfileRepository(session),
+        timeline_repo=SQLAlchemyStatusEventRepository(session),
+        note_repo=SQLAlchemyNoteRepository(session),
+        rejection_repo=SQLAlchemyRejectionAnalysisRepository(session, user_id=user_id),
+        llm_service=get_llm_service(),
+        event_publisher=RedisProcessingEventPublisher(user_id=user_id),
+        domain_publisher=InMemoryEventCollector(),
     )
 
 

@@ -15,6 +15,9 @@ const APPLICATION_KEY = 'application'
 /** Dashboard aggregate key, invalidated whenever applications are created or their status changes. */
 export const applicationStatusDistributionKey = ['application-status-distribution'] as const
 
+/** Rejection insights aggregate key for the Dashboard. */
+export const rejectionInsightsKey = ['rejection-insights'] as const
+
 function applicationKeys(applicationId: string | null) {
   return [APPLICATION_KEY, applicationId ?? 'none'] as const
 }
@@ -57,6 +60,7 @@ export function useUpdateApplicationMutation() {
       queryClient.setQueryData([APPLICATION_KEY, application.id], application)
       queryClient.invalidateQueries({ queryKey: [APPLICATION_KEY, 'by-job'] })
       queryClient.invalidateQueries({ queryKey: applicationStatusDistributionKey })
+      queryClient.invalidateQueries({ queryKey: rejectionInsightsKey })
     },
   })
 }
@@ -181,5 +185,23 @@ export function useDownloadDocumentPdf() {
   return useMutation({
     mutationFn: ({ documentId, filename }: { documentId: string; filename: string }) =>
       applicationApi.downloadPdf(documentId, filename),
+  })
+}
+
+export function useGenerateRejectionAnalysisMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (applicationId: string) => applicationApi.generateRejectionAnalysis(applicationId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [APPLICATION_KEY] })
+      queryClient.invalidateQueries({ queryKey: rejectionInsightsKey })
+    },
+  })
+}
+
+export function useRejectionInsightsQuery() {
+  return useQuery({
+    queryKey: rejectionInsightsKey,
+    queryFn: () => applicationApi.rejectionInsights(),
   })
 }

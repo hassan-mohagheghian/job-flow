@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime, UTC
 from typing import Optional
 
-from sqlalchemy import ForeignKey, Integer, String, Text
+from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from shared.infrastructure.database.sqlalchemy_config import Base
@@ -34,6 +34,7 @@ class ApplicationModel(Base):
     job_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
     status: Mapped[str] = mapped_column(String, default="seen")
     applied_at: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    rejection_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[str] = mapped_column(Text, default=_now_iso)
     updated_at: Mapped[str] = mapped_column(Text, default=_now_iso)
     user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True, default="")
@@ -94,3 +95,30 @@ class ApplicationDocumentModel(Base):
     content: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[str] = mapped_column(Text, default=_now_iso)
     updated_at: Mapped[str] = mapped_column(Text, default=_now_iso)
+
+
+class RejectionAnalysisModel(Base):
+    """The current AI rejection analysis for an application.
+
+    One row per application (upserted on re-run): the canonical analysis payload
+    plus denormalized preview columns (cause category, summary) for aggregation.
+    """
+
+    __tablename__ = "rejection_analyses"
+    __table_args__ = (
+        UniqueConstraint("application_id", name="uq_rejection_analyses_application_id"),
+        {"schema": "application"},
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_id)
+    application_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("application.applications.id"), nullable=False, index=True
+    )
+    payload: Mapped[str] = mapped_column(Text, default="")
+    cause_category: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    rejection_note: Mapped[str] = mapped_column(Text, default="")
+    generated_at: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    created_at: Mapped[str] = mapped_column(Text, default=_now_iso)
+    updated_at: Mapped[str] = mapped_column(Text, default=_now_iso)
+    user_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True, default="")

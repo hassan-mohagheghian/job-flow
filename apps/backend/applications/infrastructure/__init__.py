@@ -13,6 +13,8 @@ def __getattr__(name: str):
         "SQLAlchemyFollowUpRepository": ("applications.infrastructure.repositories.sa_follow_up_repository", "SQLAlchemyFollowUpRepository"),
         "SQLAlchemyDocumentRepository": ("applications.infrastructure.repositories.sa_document_repository", "SQLAlchemyDocumentRepository"),
         "SQLAlchemyNoteRepository": ("applications.infrastructure.repositories.sa_note_repository", "SQLAlchemyNoteRepository"),
+        "RejectionAnalysisModel": ("applications.infrastructure.models.application_model", "RejectionAnalysisModel"),
+        "SQLAlchemyRejectionAnalysisRepository": ("applications.infrastructure.repositories.sa_rejection_analysis_repository", "SQLAlchemyRejectionAnalysisRepository"),
     }
     if name in _exports:
         module_path, attr = _exports[name]
@@ -28,9 +30,11 @@ __all__ = [
     "ApplicationFollowUpModel",
     "ApplicationDocumentModel",
     "ApplicationNoteModel",
+    "RejectionAnalysisModel",
     "SQLAlchemyApplicationRepository",
     "SQLAlchemyStatusEventRepository",
     "SQLAlchemyFollowUpRepository",
     "SQLAlchemyDocumentRepository",
     "SQLAlchemyNoteRepository",
+    "SQLAlchemyRejectionAnalysisRepository",
 ]

@@ -18,6 +18,17 @@ import type {
   SourceStats,
 } from '@/entities/job/sources'
 
+// DashboardPage is presentational (all data arrives via props); the only
+// internal hook is RejectionInsightsPanel's self-fetching aggregate.
+vi.mock('@/entities/application/hooks', () => ({
+  useRejectionInsightsQuery: () => ({
+    data: { rejected_total: 0, analyzed_total: 0, top_causes: [], recent: [] },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}))
+
 const distribution: SourceDistribution = {
   items: [
     { id: '1', name: 'Indeed.com', domain: 'indeed.com', job_count: 412 },

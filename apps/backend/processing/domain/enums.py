@@ -12,6 +12,7 @@ class ExecutionType(str, Enum):
     CANDIDATE_PROCESSING = "candidate_processing"
     APPLICATION_RESUME = "application_resume"
     APPLICATION_COVER_LETTER = "application_cover_letter"
+    REJECTION_ANALYSIS = "rejection_analysis"
     ROADMAP_GENERATION = "roadmap_generation"
     LEGACY = "legacy"
 

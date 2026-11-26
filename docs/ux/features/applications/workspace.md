@@ -53,6 +53,24 @@ processing pipeline with live SSE progress.
 │  ☑ Follow up after interview · Sep 1, 2026                      [🗑]   │
 │  [ Note (e.g. follow up after interview) ][ date ] [Add]               │
 ├──────────────────────────────────────────────────────────────────────────┤
+│ REJECTION  (only rendered when status = rejected)                        │
+│ ┌──────────────────────────────────────────────────────────────────┐   │
+│ │ REJECTION MESSAGE (OPTIONAL)                     [Edit message]  │   │
+│ │ "We decided to move forward with other candidates."              │   │
+│ ├──────────────────────────────────────────────────────────────────┤   │
+│ │ [Skills not matching]  Confidence 60% · analyzed 2026-10-30      │   │
+│ │ Likely rejected due to the missing Kafka skill.                  │   │
+│ │ EVIDENCE                                                         │   │
+│ │ • No Kafka in profile                                            │   │
+│ │ LIKELY GAPS                                                      │   │
+│ │ • Kafka · Streaming pipelines                                    │   │
+│ │ 💡 PREPARATION HINTS                                             │   │
+│ │ 1. Build a Kafka portfolio project                               │   │
+│ │ 2. Quantify pipeline throughput                                  │   │
+│ │                                                       [Re-analyze]│   │
+│ └──────────────────────────────────────────────────────────────────┘   │
+│ (no analysis yet → hint + [Analyze cause]; queued → spinner "Analyzing…" │
+├──────────────────────────────────────────────────────────────────────────┤
 │ ROADMAP                                                        [⚡ Gen]│
 │  No roadmap yet. Generate a step-by-step job-preparation roadmap        │
 │  ┌──────────────────────────────────────────────────────────────────┐   │
@@ -64,6 +82,24 @@ processing pipeline with live SSE progress.
 │  │ ② Ship Kafka project [NOT STARTED][CRITICAL]  0/2  ░░░░░░░       │   │
 │  │ [View roadmap] [⚡ Regenerate] [🗑 Delete]                        │   │
 │  └──────────────────────────────────────────────────────────────────┘   │
+├──────────────────────────────────────────────────────────────────────────┤
+│ REJECTION  (only rendered when status = rejected)                        │
+│ ┌──────────────────────────────────────────────────────────────────┐   │
+│ │ REJECTION MESSAGE (OPTIONAL)                     [Edit message]  │   │
+│ │ "We decided to move forward with other candidates."              │   │
+│ ├──────────────────────────────────────────────────────────────────┤   │
+│ │ [Skills not matching]  Confidence 60% · analyzed 2026-10-30      │   │
+│ │ Likely rejected due to the missing Kafka skill.                  │   │
+│ │ EVIDENCE                                                         │   │
+│ │ • No Kafka in profile                                            │   │
+│ │ LIKELY GAPS                                                      │   │
+│ │ • Kafka · Streaming pipelines                                    │   │
+│ │ 💡 PREPARATION HINTS                                             │   │
+│ │ 1. Build a Kafka portfolio project                               │   │
+│ │ 2. Quantify pipeline throughput                                  │   │
+│ │                                                       [Re-analyze]│   │
+│ └──────────────────────────────────────────────────────────────────┘   │
+│ (no analysis yet → hint + [Analyze cause]; queued → spinner "Analyzing…" │
 ├──────────────────────────────────────────────────────────────────────────┤
 │ DOCUMENTS                                                                │
 │ ┌────────────────────────────┐  ┌────────────────────────────┐           │
@@ -119,6 +155,8 @@ app/jobs/[job_id]/application/page.tsx        (dynamic route, first dynamic rout
         │   ├── GenerationProgress      → SSE generation status card
         │   ├── ApplicationSection      → titled card wrapper
 │         ├── ApplicationTracker      → status select, status timeline, follow-ups
+│         │   └── RejectionNoteDialog → optional rejection-message capture (status → rejected)
+│         ├── RejectionSection        → message + cause analysis + hints (status = rejected)
 │         ├── RoadmapSection          → roadmap state + brief overview + generate/regenerate/delete
         │   └── ApplicationDocuments    → resume / cover letter cards
         │   └── ApplicationNotes       → free-text activity notes (add / delete, newest first)

@@ -11,6 +11,7 @@ from applications.infrastructure.models.application_model import (
     ApplicationModel,
     ApplicationNoteModel,
     ApplicationStatusEventModel,
+    RejectionAnalysisModel,
     _now_iso,
 )
 
@@ -32,6 +33,7 @@ def application_model_to_dict(model: ApplicationModel) -> dict[str, Any]:
         "job_id": model.job_id,
         "status": model.status,
         "applied_at": model.applied_at,
+        "rejection_note": model.rejection_note,
         "created_at": model.created_at,
         "updated_at": model.updated_at,
     }
@@ -43,6 +45,7 @@ def dict_to_application_model(data: dict[str, Any]) -> ApplicationModel:
         job_id=data.get("job_id", ""),
         status=data.get("status", "seen"),
         applied_at=data.get("applied_at"),
+        rejection_note=data.get("rejection_note"),
         created_at=data.get("created_at") or _now_iso(),
         updated_at=data.get("updated_at") or _now_iso(),
         user_id=data.get("user_id", ""),
@@ -137,3 +140,17 @@ def dict_to_document_model(data: dict[str, Any]) -> ApplicationDocumentModel:
         created_at=data.get("created_at") or _now_iso(),
         updated_at=data.get("updated_at") or _now_iso(),
     )
+
+
+def rejection_analysis_model_to_dict(model: RejectionAnalysisModel) -> dict[str, Any]:
+    return {
+        "id": model.id,
+        "application_id": model.application_id,
+        "payload": _json_loads(model.payload),
+        "cause_category": model.cause_category,
+        "summary": model.summary,
+        "rejection_note": model.rejection_note or "",
+        "generated_at": model.generated_at,
+        "created_at": model.created_at,
+        "updated_at": model.updated_at,
+    }

@@ -423,4 +423,37 @@ class ProcessingExecutionRunner:
                 if owns_session:
                     graph_session.close()
 
+        if execution.execution_type == ExecutionType.REJECTION_ANALYSIS:
+            from processing.domain.workflow.rejection_analysis_state import (
+                RejectionAnalysisState,
+            )
+            from processing.infrastructure.workflow import build_rejection_analysis_graph
+
+            graph_session = session
+            owns_session = False
+            if graph_session is None:
+                graph_session = get_session_sync()
+                owns_session = True
+            try:
+                graph = build_rejection_analysis_graph(graph_session, user_id=user_id)
+                state = RejectionAnalysisState(
+                    execution_id=execution.id,
+                    application_id=execution.target_id,
+                    workflow_progress=progress_ops.build_initial_progress(
+                        execution.id, "application"
+                    ),
+                )
+                final = graph.invoke(state)
+                if final.workflow_progress is not None:
+                    execution.workflow_progress = final.workflow_progress.to_dict()
+                if final.status == ExecutionStatus.FAILED:
+                    raise RuntimeError("; ".join(final.errors) or "Rejection analysis failed")
+                return {
+                    "application_id": execution.target_id,
+                    "persisted_id": final.persisted_id,
+                }
+            finally:
+                if owns_session:
+                    graph_session.close()
+
         raise RuntimeError(f"Unsupported execution type: {execution.execution_type}")

@@ -33,9 +33,13 @@ from applications.domain.events import (
     ApplicationFollowUpAdded,
     ApplicationFollowUpDeleted,
     ApplicationFollowUpUpdated,
+    ApplicationNoteAdded,
+    ApplicationNoteDeleted,
+    ApplicationRejectionNoteUpdated,
     ApplicationStatusChanged,
     ApplicationStatusRemoved,
     ApplicationUpdated,
+    RejectionAnalysisGenerated,
 )
 from shared.application.exceptions import NotFoundError, ValidationError
 
@@ -330,6 +334,39 @@ class TestApplicationService:
         with pytest.raises(ValidationError):
             service.update(stored["id"], {"status": "nope"})
 
+    def test_update_rejection_note_stored_and_emits_event(self):
+        service, collector = self._service()
+        stored = service.create("job-1")
+        updated = service.update(
+            stored["id"],
+            {"rejection_note": "We decided to move forward with other candidates."},
+        )
+        assert updated["rejection_note"] == "We decided to move forward with other candidates."
+        from applications.domain.events import ApplicationRejectionNoteUpdated
+        assert any(isinstance(e, ApplicationRejectionNoteUpdated) for e in collector.events)
+
+    def test_update_rejection_note_trim_and_clear(self):
+        service, _ = self._service()
+        stored = service.create("job-1")
+        updated = service.update(stored["id"], {"rejection_note": "  Not a fit.  "})
+        assert updated["rejection_note"] == "Not a fit."
+        cleared = service.update(stored["id"], {"rejection_note": None})
+        assert cleared["rejection_note"] is None
+
+    def test_update_empty_rejection_note_clears(self):
+        service, _ = self._service()
+        stored = service.create("job-1")
+        service.update(stored["id"], {"rejection_note": "Not a fit."})
+        cleared = service.update(stored["id"], {"rejection_note": "   "})
+        assert cleared["rejection_note"] is None
+
+    def test_status_change_alone_does_not_touch_rejection_note(self):
+        service, _ = self._service()
+        stored = service.create("job-1")
+        service.update(stored["id"], {"rejection_note": "Not a fit."})
+        updated = service.update(stored["id"], {"status": ApplicationStatus.REJECTED})
+        assert updated["rejection_note"] == "Not a fit."
+
 
 class TestStatusEventService:
     def _service(self):
@@ -538,6 +575,10 @@ class TestDomainEvents:
             ApplicationDocumentGenerated,
             ApplicationDocumentUpdated,
             ApplicationDocumentDeleted,
+            ApplicationNoteAdded,
+            ApplicationNoteDeleted,
+            ApplicationRejectionNoteUpdated,
+            RejectionAnalysisGenerated,
         ):
             assert issubclass(cls, DomainEvent)
 

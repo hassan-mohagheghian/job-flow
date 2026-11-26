@@ -9,6 +9,8 @@ import DateTime from '@/shared/components/DateTime'
 import { toDatetimeLocalInput, toIsoFromLocalInput } from '@/shared/lib/datetimeInput'
 import type { ApplicationDetail, ApplicationFollowUp, ApplicationStatus, ApplicationStatusEvent } from '@/entities/application/types'
 import { useUpdateApplicationMutation, useAddFollowUpMutation, useUpdateFollowUpMutation, useDeleteFollowUpMutation, useUpdateTimelineMutation, useDeleteTimelineMutation } from '@/entities/application/hooks'
+import { useRejectApplicationFlow } from '../hooks/useRejectApplicationFlow'
+import { RejectionNoteDialog } from './RejectionNoteDialog'
 import { ApplicationStatusBadge } from './ApplicationStatusBadge'
 
 interface ApplicationTrackerProps {
@@ -34,11 +36,18 @@ export function ApplicationTracker({ application }: ApplicationTrackerProps) {
   const deleteFollowUp = useDeleteFollowUpMutation()
   const updateTimeline = useUpdateTimelineMutation()
   const deleteTimeline = useDeleteTimelineMutation()
+  const rejectFlow = useRejectApplicationFlow()
 
   const [note, setNote] = useState('')
   const [scheduledAt, setScheduledAt] = useState('')
 
   const handleStatusChange = (status: ApplicationStatus) => {
+    // Selecting "rejected" opens the optional rejection-message dialog first;
+    // confirming PATCHes status + note and queues the cause analysis.
+    if (status === 'rejected' && application.status !== 'rejected') {
+      rejectFlow.requestReject(application.id)
+      return
+    }
     updateApplication.mutate({ applicationId: application.id, data: { status } })
   }
 
@@ -66,6 +75,12 @@ export function ApplicationTracker({ application }: ApplicationTrackerProps) {
 
   return (
     <div className="space-y-3">
+      <RejectionNoteDialog
+        open={rejectFlow.dialogOpen}
+        onOpenChange={(open) => (open ? null : rejectFlow.closeDialog())}
+        onConfirm={rejectFlow.confirmReject}
+        isPending={rejectFlow.isPending}
+      />
       <div className="flex flex-col gap-1.5">
         <label htmlFor="application-status" className="text-2xs font-medium text-muted-foreground uppercase tracking-wide">
           Status

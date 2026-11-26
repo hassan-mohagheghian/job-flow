@@ -14,6 +14,7 @@ Workspace (`/jobs/{job_id}/application`).
 | Status event | `ApplicationStatusEvent` | One node of the status timeline: the application entered a `status` at a `changed_at` time. |
 | Follow-up | `ApplicationFollowUp` | A scheduled/recorded touch-point (date, note, completion). Minimal, not a CRM. |
 | Document | `ApplicationDocument` | A versioned generated artifact (tailored resume, cover letter) stored as markdown. |
+| Rejection analysis | `RejectionAnalysis` | The current AI analysis of why the application was rejected (cause, evidence, gaps, preparation hints) + the optional user-supplied rejection message it grounded in. See `rejection-analysis.md`. |
 
 ## Application Status
 
@@ -84,4 +85,5 @@ See `docs/domain/applications/events.md` for the full EDD catalog.
 
 - `docs/api/applications/` — API reference.
 - `docs/ai/application-intelligence.md` — generation workflow.
+- `docs/domain/applications/rejection-analysis.md` — rejection cause analysis (taxonomy, workflow, storage).
 - `docs/ux/features/applications/` — UI specs.

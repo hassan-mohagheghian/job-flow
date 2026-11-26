@@ -33,6 +33,7 @@ import { RankBadge } from "@/shared/components/RankBadge";
 import { gradeForScore, scoreColor } from "@/shared/lib/grade";
 import { RecommendationBadge } from "./RecommendationBadge";
 import { TrackingStatusSelect } from "./TrackingStatusSelect";
+import { JobRejectionSection } from "@/features/job-application/components/RejectionSection";
 import { TrackingActions } from "./TrackingActions";
 import { DismissDialog } from "./DismissDialog";
 import { CompanyPicker } from "./CompanyPicker";
@@ -767,6 +768,12 @@ function JobDetailContent({
             </p>
           )}
         </div>
+      )}
+
+      {detail.tracking_status === 'rejected' && (
+        <Section title="Rejection">
+          <JobRejectionSection jobId={detail.id} />
+        </Section>
       )}
 
       {detail.analysis?.skills && detail.analysis.skills.length > 0 && (

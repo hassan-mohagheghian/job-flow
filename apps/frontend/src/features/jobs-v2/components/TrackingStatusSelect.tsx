@@ -10,6 +10,8 @@ import {
   useUpdateApplicationMutation,
 } from '@/entities/application/hooks'
 import { STATUS_OPTIONS } from '@/features/job-application/components/ApplicationTracker'
+import { RejectionNoteDialog } from '@/features/job-application/components/RejectionNoteDialog'
+import { useRejectApplicationFlow } from '@/features/job-application/hooks/useRejectApplicationFlow'
 
 interface TrackingStatusSelectProps {
   jobId: string
@@ -35,9 +37,16 @@ export function TrackingStatusSelect({ jobId, emptyMode = 'button' }: TrackingSt
   const { data: application, isLoading, isError } = useApplicationByJobQuery(jobId)
   const updateApplication = useUpdateApplicationMutation()
   const createApplication = useCreateApplicationMutation()
+  const rejectFlow = useRejectApplicationFlow()
 
   const handleStatusChange = (status: ApplicationStatus) => {
     if (!application) return
+    // Selecting "rejected" opens the optional rejection-message dialog first;
+    // confirming PATCHes status + note and queues the cause analysis.
+    if (status === 'rejected' && application.status !== 'rejected') {
+      rejectFlow.requestReject(application.id, () => invalidateJobCaches(queryClient, jobId))
+      return
+    }
     updateApplication.mutate(
       { applicationId: application.id, data: { status } },
       { onSuccess: () => invalidateJobCaches(queryClient, jobId) },
@@ -85,21 +94,31 @@ export function TrackingStatusSelect({ jobId, emptyMode = 'button' }: TrackingSt
   }
 
   return (
-    <Select
-      value={application.status}
-      onValueChange={handleStatusChange}
-      disabled={updateApplication.isPending}
-    >
-      <SelectTrigger size="sm" className="w-full justify-between capitalize" aria-label="Tracking status">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {STATUS_OPTIONS.map((status) => (
-          <SelectItem key={status} value={status} className="capitalize">
-            {status.replace(/_/g, ' ')}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <>
+      <Select
+        value={application.status}
+        onValueChange={handleStatusChange}
+        disabled={updateApplication.isPending}
+      >
+        <SelectTrigger size="sm" className="w-full justify-between capitalize" aria-label="Tracking status">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {STATUS_OPTIONS.map((status) => (
+            <SelectItem key={status} value={status} className="capitalize">
+              {status.replace(/_/g, ' ')}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {application.status !== 'rejected' && (
+        <RejectionNoteDialog
+          open={rejectFlow.dialogOpen}
+          onOpenChange={(open) => (open ? null : rejectFlow.closeDialog())}
+          onConfirm={rejectFlow.confirmReject}
+          isPending={rejectFlow.isPending}
+        />
+      )}
+    </>
   )
 }

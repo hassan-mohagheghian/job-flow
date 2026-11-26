@@ -79,6 +79,14 @@ Both drawers show an editable **Tracking** status (`TrackingStatusSelect`):
   Ctrl+Enter submits). Submitting calls `PUT /jobs/{id}/dismissed` and closes
   the dialog; when the job is already dismissed the same slot shows
   **Undismiss**, which clears the flag directly without a dialog.
+- **Selecting `rejected`** (when the current status differs) opens the shared
+  `RejectionNoteDialog` (optional message, Ctrl+Enter submits) instead of
+  PATCHing immediately. Confirming PATCHes `status=rejected` + the optional
+  `rejection_note` and **auto-queues the AI rejection-cause analysis** in one
+  step; Cancel keeps the old status. See
+  `docs/ux/features/applications/rejection-analysis.md`. The drawer also
+  renders a **Rejection** section (message + cause analysis + preparation
+  hints) while `tracking_status = rejected`.
 - When the job has **no application**, the select renders a disabled
   **"Not applied"** placeholder (`emptyMode="placeholder"`) — the action
   buttons own the status changes, so no inline button is duplicated inside the
@@ -134,6 +142,9 @@ flowchart TD
     E --> F
     G[Click Mark as dismissed] --> H[Dismiss dialog<br/>optional reason]
     H --> I[PATCH job dismissed + invalidate]
+    J[Select 'rejected'] --> K[RejectionNoteDialog<br/>optional message]
+    K -- Cancel --> C2[No change]
+    K -- Confirm --> L[PATCH status=rejected + note<br/>+ auto-queue analysis] --> F
 ```
 
 ## Application Workspace

@@ -99,6 +99,24 @@ class ApplicationNoteDeleted(DomainEvent):
 
 
 @dataclass(frozen=True)
+class ApplicationRejectionNoteUpdated(DomainEvent):
+    """The user saved or cleared the optional rejection message/note."""
+
+    application_id: str = ""
+    event_type: str = "application.rejection_note.updated"
+
+
+@dataclass(frozen=True)
+class RejectionAnalysisGenerated(DomainEvent):
+    """A rejection-cause analysis was generated and persisted."""
+
+    application_id: str = ""
+    analysis_id: str = ""
+    cause_category: str = ""
+    event_type: str = "application.rejection_analysis.generated"
+
+
+@dataclass(frozen=True)
 class ApplicationDocumentGenerated(DomainEvent):
     """An application document version was persisted."""
 
@@ -140,6 +158,8 @@ __all__ = [
     "ApplicationFollowUpDeleted",
     "ApplicationNoteAdded",
     "ApplicationNoteDeleted",
+    "ApplicationRejectionNoteUpdated",
+    "RejectionAnalysisGenerated",
     "ApplicationDocumentGenerated",
     "ApplicationDocumentUpdated",
     "ApplicationDocumentDeleted",

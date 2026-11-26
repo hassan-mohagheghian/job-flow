@@ -214,13 +214,15 @@ Endpoints:
 
 - `GET /api/applications/by-job/{job_id}` — application detail for a job.
 - `GET /api/applications/status-distribution` — current user's application-record counts by status (distinct from the Dashboard chart, which uses `GET /api/jobs/tracking-status/distribution` to count every job, including `not_applied`).
+- `GET /api/applications/rejection-insights` — aggregated AI rejection-cause insights (Dashboard panel).
 - `POST /api/applications` — create an application (`{ "job_id" }`, default status `recommended`).
-- `PATCH /api/applications/{application_id}` — update `status` / `applied_at` (status change records a timeline node).
+- `PATCH /api/applications/{application_id}` — update `status` / `applied_at` / optional `rejection_note` (status change records a timeline node).
 - `PATCH` / `DELETE` `/api/applications/timeline/{timeline_id}` — edit `changed_at` / remove a status-timeline node.
 - `POST /api/applications/{application_id}/follow-ups` — add a follow-up.
 - `PATCH` / `DELETE` `/api/applications/follow-ups/{follow_up_id}` — update / delete a follow-up.
 - `POST /api/applications/{application_id}/roadmap/generate` — queue roadmap generation (202).
 - `POST /api/applications/{application_id}/documents/{type}/generate` — queue resume / cover letter (202).
+- `POST /api/applications/{application_id}/rejection-analysis/generate` — queue the AI rejection-cause analysis (202, message optional).
 - `PATCH` / `DELETE` `/api/applications/documents/{document_id}` — edit / delete a document.
 - `GET /api/applications/documents/{document_id}/pdf` — download a document as a PDF (placeholders filled).
 

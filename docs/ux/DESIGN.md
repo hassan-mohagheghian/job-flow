@@ -911,20 +911,20 @@ front (see `docs/ux/features/opportunities/page.md`).
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ [Total listings] [Total sources] [Active sources] [Unknown]                  │
 │                                                                              │
-│ ┌── Listings by source (doughnut: top 5 + Other + Unknown) ─┐ ┌── Jobs by recommendation (doughnut) ─┐ │
-│ │ ● Indeed.com 412 • 36%  ● LinkedIn.com 284 • 25%  …       │ │ ● Apply (green)  ● Consider (amber)  │ │
-│ └────────────────────────────────────────────────────────────┘ │ ● Skip (red)  ● None (gray)          │ │
-│ ┌── Applications by status (doughnut) ───────────────────────┐ └──────────────────────────────────────┘ │
-│ │ ● Not applied (amber)  ● Applied (green)  ● Interview     │ ┌── Sources ───────────────────────────┐ │
-│ │ (cyan)  ● Offer (purple)  ● Accepted (emerald)            │ │ Search sources…  Page 1 of 1 • 14     │ │
-│ │ ● Rejected (red)  ● Other statuses (gray)                 │ │ Source │ Website │ Jobs │ Last act  │ │
-│ │ 48 total jobs                                             │ │ Indeed.com │ indeed.com │ 412 │ Oct │ │
+│ ┌── Applications by status (doughnut) ───────────────────────┐ ┌── Jobs by recommendation (doughnut) ─┐ │
+│ │ ● Not applied (amber)  ● Applied (green)  ● Interview     │ │ ● Apply (green)  ● Consider (amber)  │ │
+│ │ (cyan)  ● Offer (purple)  ● Accepted (emerald)            │ │ ● Skip (red)  ● None (gray)          │ │
+│ │ ● Rejected (red)  ● Other statuses (gray)                 │ └──────────────────────────────────────┘ │
+│ │ 48 total jobs                                             │ ┌── Sources ───────────────────────────┐ │
+│ └────────────────────────────────────────────────────────────┘ │ Search sources…  Page 1 of 1 • 14     │ │
+│ ┌── Listings by source (doughnut: top 5 + Other + Unknown) ─┐ │ Source │ Website │ Jobs │ Last act  │ │
+│ │ ● Indeed.com 412 • 36%  ● LinkedIn.com 284 • 25%  …       │ │ Indeed.com │ indeed.com │ 412 │ Oct │ │
 │ └────────────────────────────────────────────────────────────┘ │ [Prev] 10/page ▾ [Next]               │ │
 │                                                                └──────────────────────────────────────┘ │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-The source, recommendation and application-status doughnuts are backed by
+The application-status, recommendation and source doughnuts are backed by
 `/api/jobs/sources/*`, `/api/jobs/recommendations/distribution` and
 `/api/jobs/tracking-status/distribution` aggregates (see
 `docs/ux/features/dashboard/page.md`, `docs/api/jobs/job-sources-dashboard.md`,
@@ -933,6 +933,15 @@ non-deleted job: **Not applied** aggregates jobs without an application plus the
 pre-submission statuses, then Applied, Interview, Offer, Accepted and Rejected
 appear individually; every remaining terminal status is folded into **Other
 statuses**. Percentages and the legend total use all jobs as the denominator.
+
+Below the chart/table grid, a full-width **Rejection insights** panel aggregates
+the AI rejection-cause analyses (`GET /api/applications/rejection-insights`):
+top causes as horizontal bars and the newest analyses (job · company, cause
+badge, summary, first preparation hint). Marking an application `rejected`
+(any status select) opens an optional rejection-message dialog and auto-queues
+the cause analysis; the analysis itself renders in the Job Detail drawer and
+Application Workspace **Rejection** sections (full wireframes and states:
+`docs/ux/features/applications/rejection-analysis.md`).
 
 ---
 

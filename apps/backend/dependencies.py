@@ -224,6 +224,24 @@ def get_note_service(
     return NoteService(note_repo, application_repo, InMemoryEventCollector())
 
 
+def get_rejection_analysis_repo(session: Session = Depends(get_session), current_user: User = Depends(get_current_user)):
+    from applications.infrastructure import SQLAlchemyRejectionAnalysisRepository
+    return SQLAlchemyRejectionAnalysisRepository(session, user_id=current_user.id)
+
+
+def get_rejection_analysis_service(
+    rejection_repo=Depends(get_rejection_analysis_repo),
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    from applications.application.services.rejection_analysis_service import RejectionAnalysisService
+    from jobs.infrastructure.repositories.sa_job_repository import SQLAlchemyJobRepository
+    return RejectionAnalysisService(
+        rejection_repo,
+        SQLAlchemyJobRepository(session, user_id=current_user.id),
+    )
+
+
 # ── Opportunities Context Dependencies ───────────────────────────
 
 def get_opportunity_repo(session: Session = Depends(get_session), current_user: User = Depends(get_current_user)):

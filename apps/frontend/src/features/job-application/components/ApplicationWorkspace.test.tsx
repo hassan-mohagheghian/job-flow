@@ -27,6 +27,8 @@ vi.mock('@/entities/application/api', () => ({
     generateDocument: vi.fn(),
     updateDocument: vi.fn(),
     deleteDocument: vi.fn(),
+    generateRejectionAnalysis: vi.fn(),
+    rejectionInsights: vi.fn(),
   },
 }))
 
@@ -106,6 +108,8 @@ const sampleApplication: ApplicationDetail = {
   job_id: 'job-1',
   status: 'seen',
   applied_at: null,
+  rejection_note: null,
+  rejection_analysis: null,
   created_at: null,
   updated_at: null,
   status_timeline: [],
@@ -164,6 +168,24 @@ describe('ApplicationWorkspace', () => {
     expect(screen.getByText('Documents')).toBeInTheDocument()
     expect(screen.getByText('#3')).toBeInTheDocument()
     expect(screen.getByText('Rank')).toBeInTheDocument()
+  })
+
+  it('renders the Rejection section only while the application is rejected', async () => {
+    const rejected: ApplicationDetail = {
+      ...sampleApplication,
+      status: 'rejected',
+      rejection_note: 'We moved forward with others.',
+    }
+    const first = renderWorkspace(rejected)
+
+    await waitFor(() => expect(screen.getByText('Staff Engineer')).toBeInTheDocument())
+    expect(screen.getByText('Rejection')).toBeInTheDocument()
+    expect(screen.getByText('We moved forward with others.')).toBeInTheDocument()
+
+    first.unmount()
+    renderWorkspace()
+    await waitFor(() => expect(applicationApi.getByJob).toHaveBeenCalledTimes(2))
+    expect(screen.queryByText('Rejection')).not.toBeInTheDocument()
   })
 
   it('renders Job Detail and Job Edit buttons and opens their drawers', async () => {

@@ -108,7 +108,7 @@ class SQLAlchemyApplicationRepository(IApplicationRepository):
         )
         if not model:
             return None
-        for field in ("status", "applied_at", "updated_at"):
+        for field in ("status", "applied_at", "rejection_note", "updated_at"):
             if field in data:
                 setattr(model, field, data[field])
         self._session.commit()

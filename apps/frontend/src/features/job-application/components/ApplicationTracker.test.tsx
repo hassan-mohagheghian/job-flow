@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ApplicationTracker } from './ApplicationTracker'
@@ -15,6 +16,8 @@ vi.mock('@/entities/application/api', () => ({
     addFollowUp: vi.fn(),
     updateFollowUp: vi.fn(),
     deleteFollowUp: vi.fn(),
+    generateRejectionAnalysis: vi.fn(),
+    rejectionInsights: vi.fn(),
   },
 }))
 
@@ -23,6 +26,8 @@ const sampleApplication: ApplicationDetail = {
   job_id: 'job-1',
   status: 'applied',
   applied_at: null,
+  rejection_note: null,
+  rejection_analysis: null,
   created_at: null,
   updated_at: null,
   status_timeline: [
@@ -156,5 +161,56 @@ describe('ApplicationTracker', () => {
   it('shows an empty timeline message', () => {
     renderTracker({ ...sampleApplication, status_timeline: [] })
     expect(screen.getByText('No status changes recorded yet.')).toBeInTheDocument()
+  })
+
+  it('opens the rejection dialog before marking rejected and saves status + note', async () => {
+    vi.mocked(applicationApi.update).mockResolvedValue({
+      ...sampleApplication,
+      status: 'rejected',
+      rejection_note: 'Not enough experience.',
+    } as never)
+    vi.mocked(applicationApi.generateRejectionAnalysis).mockResolvedValue({
+      execution_id: 'exec-1',
+      status: 'queued',
+      artifact: 'rejection_analysis',
+    } as never)
+
+    const user = userEvent.setup()
+    renderTracker()
+    const trigger = screen.getByRole('combobox', { name: 'Status' })
+    trigger.focus()
+    await user.keyboard('{ArrowDown}')
+    await user.click(await screen.findByRole('option', { name: 'rejected' }))
+
+    expect(applicationApi.update).not.toHaveBeenCalled()
+
+    fireEvent.change(
+      await screen.findByPlaceholderText(/paste the rejection message/i),
+      { target: { value: 'Not enough experience.' } },
+    )
+    fireEvent.click(screen.getByRole('button', { name: /confirm rejection/i }))
+
+    await waitFor(() => {
+      expect(applicationApi.update).toHaveBeenCalledWith('app-1', {
+        status: 'rejected',
+        rejection_note: 'Not enough experience.',
+      })
+    })
+    await waitFor(() => {
+      expect(applicationApi.generateRejectionAnalysis).toHaveBeenCalledWith('app-1')
+    })
+  })
+
+  it('keeps the old status when the rejection dialog is cancelled', async () => {
+    const user = userEvent.setup()
+    renderTracker()
+    const trigger = screen.getByRole('combobox', { name: 'Status' })
+    trigger.focus()
+    await user.keyboard('{ArrowDown}')
+    await user.click(await screen.findByRole('option', { name: 'rejected' }))
+    fireEvent.click(await screen.findByRole('button', { name: /cancel/i }))
+
+    expect(applicationApi.update).not.toHaveBeenCalled()
+    expect(applicationApi.generateRejectionAnalysis).not.toHaveBeenCalled()
   })
 })

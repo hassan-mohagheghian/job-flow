@@ -3,6 +3,7 @@
 import { ApplicationStatusChart } from './ApplicationStatusChart'
 import { MetricCard } from './MetricCard'
 import { RecommendationChart } from './RecommendationChart'
+import { RejectionInsightsPanel } from './RejectionInsightsPanel'
 import { SourceDistributionChart } from './SourceDistributionChart'
 import { SourcesTable } from './SourcesTable'
 import type {
@@ -165,6 +166,8 @@ export function DashboardPage(props: DashboardPageProps) {
           onRetry={props.onRetrySources}
         />
       </div>
+
+      <RejectionInsightsPanel />
     </div>
   )
 }

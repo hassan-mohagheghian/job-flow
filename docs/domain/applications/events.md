@@ -106,6 +106,26 @@ flowchart LR
 - **Fires when**: the user deletes an application note.
 - **Consumers**: none yet.
 
+### `application.rejection_note.updated`
+
+- **Event**: `ApplicationRejectionNoteUpdated`
+- **Trigger**: `ApplicationService.update` saves or clears the optional
+  `rejection_note` (the raw rejection message, usually pasted from an email).
+- **Payload**: `application_id`.
+- **Fires when**: the stored note differs from the previous value (empty/None
+  clears it).
+- **Consumers**: none yet (a future consumer could auto-queue the analysis).
+
+### `application.rejection_analysis.generated`
+
+- **Event**: `RejectionAnalysisGenerated`
+- **Trigger**: the `rejection_analysis` workflow's Persist node upserts the
+  current analysis (`application.rejection_analyses`).
+- **Payload**: `application_id`, `analysis_id`, `cause_category`.
+- **Fires when**: an AI rejection-cause analysis is generated (one current
+  analysis per application; re-runs overwrite).
+- **Consumers**: none yet.
+
 ### `application.document.generated`
 
 - **Event**: `ApplicationDocumentGenerated`

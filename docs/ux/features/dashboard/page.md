@@ -34,13 +34,17 @@ longer feeds this page.
     │   ├── Total sources
     │   ├── Active sources
     │   └── Unknown-source listings
-    ├── SourceDistributionChart (doughnut, top 5 + Other)
-    ├── RecommendationChart (doughnut: Apply / Consider / Skip / No analysis)
     ├── ApplicationStatusChart (doughnut: Not applied / Applied / Interview / Offer / Accepted / Rejected / Other statuses)
-    └── SourcesTable
-        ├── Toolbar (search)
-        ├── Columns: Source | Website | Jobs | Last activity
-        └── Pagination (page n of m • total • per-page selector 10–100 step 10, default 10)
+    ├── RecommendationChart (doughnut: Apply / Consider / Skip / No analysis)
+    ├── SourceDistributionChart (doughnut, top 5 + Other + Unknown)
+    ├── SourcesTable
+    │   ├── Toolbar (search)
+    │   ├── Columns: Source | Website | Jobs | Last activity
+    │   └── Pagination (page n of m • total • per-page selector 10–100 step 10, default 10)
+    └── RejectionInsightsPanel (full-width rejection-cause aggregate)
+        ├── Header: title + "N rejected · M analyzed"
+        ├── Top causes (horizontal bars per category)
+        └── Recent analyses (job · company, cause badge, summary, first hint)
 ```
 
 ## Wireframe
@@ -56,28 +60,38 @@ longer feeds this page.
 │ └─────────────┘ └─────────────┘ └─────────────┘ └─────────────────┘ │
 │                                                                    │
 │ ┌──────────────────────────────┐  ┌───────────────────────────────┐ │
-│ │ Listings by source           │  │ Jobs by recommendation        │ │
+│ │ Applications by status       │  │ Jobs by recommendation        │ │
 │ │  (doughnut)                  │  │  (doughnut)                   │ │
-│ │   ● Indeed      412  36%     │  │   ● Apply        12  55%      │ │
-│ │   ● LinkedIn    284  25%     │  │   ● Consider      7  32%      │ │
-│ │   ● StepStone   190  17%     │  │   ● Skip          3  14%      │ │
-│ │   ● Other       182  16%     │  │   22 total listings           │ │
-│ │   ● Unknown     113  10%     │  └───────────────────────────────┘ │
-│ └──────────────────────────────┘                                    │
-│ ┌──────────────────────────────┐  ┌───────────────────────────────┐ │
-│ │ Applications by status       │  │ Sources                       │ │
-│ │  (doughnut)                  │  │ [ Search sources…        ]    │ │
-│ │   ● Not applied  25  52%     │  │ ┌───────────────────────────┐ │ │
-│ │   ● Applied      12  25%     │  │ │ Source  │ Site  │Jobs│Seen │ │ │
-│ │   ● Interview     4   8%     │  │ ├───────────────────────────┤ │ │
-│ │   ● Offer         1   2%     │  │ │indeed.com (link) 412  Oct │ │ │
-│ │   ● Accepted      2   4%     │  │ │linkedin.com (link) 284    │ │ │
-│ │   ● Rejected      3   6%     │  │ │ …                         │ │ │
-│ │   ● Other statuses 1  2%     │  │ └───────────────────────────┘ │ │
-│ │   48 total jobs              │  │ └───────────────────────────┘ │ │
-│ └──────────────────────────────┘  │ Page 1 of 2 • 14 sources      │ │
-│                                   │ [Prev] Page 1 [Next]          │ │
+│ │   ● Not applied  25  52%     │  │   ● Apply        12  55%      │ │
+│ │   ● Applied      12  25%     │  │   ● Consider      7  32%      │ │
+│ │   ● Interview     4   8%     │  │   ● Skip          3  14%      │ │
+│ │   ● Offer         1   2%     │  │   22 total listings           │ │
+│ │   ● Accepted      2   4%     │  └───────────────────────────────┘ │
+│ │   ● Rejected      3   6%     │                                    │
+│ │   ● Other statuses 1  2%     │  ┌───────────────────────────────┐ │
+│ │   48 total jobs              │  │ Sources                       │ │
+│ └──────────────────────────────┘  │ [ Search sources…        ]    │ │
+│ ┌──────────────────────────────┐  │ ┌───────────────────────────┐ │ │
+│ │ Listings by source           │  │ │ Source  │ Site  │Jobs│Seen │ │ │
+│ │  (doughnut)                  │  │ ├───────────────────────────┤ │ │
+│ │   ● Indeed      412  36%     │  │ │indeed.com (link) 412  Oct │ │ │
+│ │   ● LinkedIn    284  25%     │  │ │linkedin.com (link) 284    │ │ │
+│ │   ● StepStone   190  17%     │  │ │ …                         │ │ │
+│ │   ● Other       182  16%     │  │ └───────────────────────────┘ │ │
+│ │   ● Unknown     113  10%     │  │ Page 1 of 2 • 14 sources      │ │
+│ └──────────────────────────────┘  │ [Prev] Page 1 [Next]          │ │
 │                                   └───────────────────────────────┘ │
+│ ┌──────────────────────────────────────────────────────────────────┐ │
+│ │ Rejection insights                         3 rejected · 2 analyzed│ │
+│ │ Skills not matching       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ 2              │ │
+│ │ ┌────────────────────────────────────────────────────────────┐   │ │
+│ │ │ Kafka Engineer · Tech Corp     [Skills not matching]       │   │ │
+│ │ │ Likely rejected due to the missing Kafka skill.            │   │ │
+│ │ │ 💡 Build a Kafka portfolio project                         │   │ │
+│ │ └────────────────────────────────────────────────────────────┘   │ │
+│ │ 1 of 3 rejected applications have no cause analysis yet — run it │ │
+│ │ from the application's Rejection section.                        │ │
+│ └──────────────────────────────────────────────────────────────────┘ │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -91,9 +105,25 @@ the full width on wide monitors.
 | State  | Behavior |
 | ------ | -------- |
 | Loading | Metric cards show pulse placeholders; charts/table show pulse or "Loading…" rows. |
-| Empty  | Source/table charts say "No sources yet — import jobs to populate the dashboard."; the application chart says "No jobs yet — import jobs to populate this chart." |
-| Error  | Section shows the error message with a Retry button (per-widget retry, not page reload). |
+| Empty  | Source/table charts say "No sources yet — import jobs to populate the dashboard."; the application chart says "No jobs yet — import jobs to populate this chart."; the rejection panel says "No rejected applications yet — when you mark one as rejected, its cause analysis appears in this panel." |
+| Error  | Section shows the error message with a Retry button (per-widget retry, not page reload). The rejection panel shows its own message + Retry. |
 | Chart zero dataset | Doughnut hidden; textual summary says no data. |
+
+### Rejection insights panel
+
+- Self-contained: fetches `GET /api/applications/rejection-insights` via
+  `useRejectionInsightsQuery` (React Query); invalidated whenever applications
+  change (status updates, notes, analysis runs).
+- Header shows `N rejected · M analyzed`; `top_causes` render as horizontal
+  bars (label, count; rose bars, longest = most frequent).
+- `recent` shows up to 10 newest analyses (newest first — rule 7): job title +
+  company, cause label badge, `primary_cause_label`, payload summary and the
+  first preparation hint. Full details (evidence, gaps, all hints) live in the
+  application's **Rejection** section.
+- When `rejected_total > analyzed_total`, a hint line points users to run the
+  missing analyses.
+
+Full states/wireframe: `docs/ux/features/applications/rejection-analysis.md`.
 
 ## Chart rules
 
@@ -105,7 +135,7 @@ the full width on wide monitors.
 
 ## Recommendation chart
 
-- Second doughnut ("Jobs by recommendation") beside the source distribution:
+- Second doughnut ("Jobs by recommendation") beside the status chart:
   one slice per bucket `apply | consider | skip | none` (jobs whose analysis
   produced that recommendation; `none` covers unprocessed jobs, absent
   recommendation, or legacy labels — `GET /api/jobs/recommendations/distribution`).
@@ -115,7 +145,8 @@ the full width on wide monitors.
 
 ## Application status chart
 
-- Third doughnut ("Applications by status") beside the recommendation chart:
+- First doughnut ("Applications by status"), top-left of the chart grid beside
+  the recommendation chart:
   counts the current user's **non-deleted jobs** by application/tracking status
   (`GET /api/jobs/tracking-status/distribution`).
 - **Not applied** (amber) leads the chart: one slice aggregating **every job that
