@@ -418,7 +418,7 @@ describe('DashboardPage', () => {
   }
 
   it('renders metric cards, chart panels, recommendation panel and table', () => {
-    render(<DashboardPage {...baseProps} />)
+    const { container } = render(<DashboardPage {...baseProps} />)
     expect(screen.getByTestId('dashboard-page')).toBeInTheDocument()
     expect(screen.getByText('1,258')).toBeInTheDocument()
     expect(screen.getByLabelText('Total listings: 1258')).toBeInTheDocument()
@@ -433,6 +433,17 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Applications by status')).toBeInTheDocument()
     expect(screen.getByText('Applied')).toBeInTheDocument()
     expect(screen.getByTestId('sources-table')).toBeInTheDocument()
+    // Panel order: Applications by status first, then recommendation, then sources.
+    const panelIds = Array.from(
+      container.querySelectorAll<HTMLElement>(
+        '[data-testid="application-status-panel"], [data-testid="recommendation-panel"], [data-testid="distribution-panel"]',
+      ),
+    ).map((panel) => panel.dataset.testid)
+    expect(panelIds).toEqual([
+      'application-status-panel',
+      'recommendation-panel',
+      'distribution-panel',
+    ])
   })
 
   it('shows application status errors with retry', async () => {

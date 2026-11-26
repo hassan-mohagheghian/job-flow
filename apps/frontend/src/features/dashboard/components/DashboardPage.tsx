@@ -70,25 +70,28 @@ export function DashboardPage(props: DashboardPageProps) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-lg border bg-card p-4 shadow-sm" data-testid="distribution-panel">
-          <h2 className="mb-2 text-sm font-medium">Listings by source</h2>
-          {props.statsError ? (
+        <section
+          className="rounded-lg border bg-card p-4 shadow-sm"
+          data-testid="application-status-panel"
+        >
+          <h2 className="mb-2 text-sm font-medium">Applications by status</h2>
+          {props.applicationStatusesError ? (
             <div className="p-4 text-center text-sm" role="alert">
-              <p className="text-destructive">Unable to load distribution.</p>
-              {props.onRetryDistribution && (
+              <p className="text-destructive">Unable to load application statuses.</p>
+              {props.onRetryApplicationStatuses && (
                 <button
                   type="button"
                   className="mt-2 text-xs underline underline-offset-2"
-                  onClick={props.onRetryDistribution}
+                  onClick={props.onRetryApplicationStatuses}
                 >
                   Retry
                 </button>
               )}
             </div>
           ) : (
-            <SourceDistributionChart
-              distribution={props.distribution}
-              isLoading={props.statsLoading || props.distributionLoading}
+            <ApplicationStatusChart
+              distribution={props.applicationStatuses}
+              isLoading={props.applicationStatusesLoading}
             />
           )}
         </section>
@@ -119,28 +122,25 @@ export function DashboardPage(props: DashboardPageProps) {
           )}
         </section>
 
-        <section
-          className="rounded-lg border bg-card p-4 shadow-sm"
-          data-testid="application-status-panel"
-        >
-          <h2 className="mb-2 text-sm font-medium">Applications by status</h2>
-          {props.applicationStatusesError ? (
+        <section className="rounded-lg border bg-card p-4 shadow-sm" data-testid="distribution-panel">
+          <h2 className="mb-2 text-sm font-medium">Listings by source</h2>
+          {props.statsError ? (
             <div className="p-4 text-center text-sm" role="alert">
-              <p className="text-destructive">Unable to load application statuses.</p>
-              {props.onRetryApplicationStatuses && (
+              <p className="text-destructive">Unable to load distribution.</p>
+              {props.onRetryDistribution && (
                 <button
                   type="button"
                   className="mt-2 text-xs underline underline-offset-2"
-                  onClick={props.onRetryApplicationStatuses}
+                  onClick={props.onRetryDistribution}
                 >
                   Retry
                 </button>
               )}
             </div>
           ) : (
-            <ApplicationStatusChart
-              distribution={props.applicationStatuses}
-              isLoading={props.applicationStatusesLoading}
+            <SourceDistributionChart
+              distribution={props.distribution}
+              isLoading={props.statsLoading || props.distributionLoading}
             />
           )}
         </section>
