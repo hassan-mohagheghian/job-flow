@@ -150,7 +150,8 @@ filters.
 
 `total` is the sum of all day counts, `apply_total` the sum of all
 `apply_count`s. The frontend renders this in the narrow
-"Jobs added" side panel on the Jobs page, with `(N apply)` per qualifying day.
+"Jobs added" side panel on the Jobs page, with an apply icon per qualifying day
+and a `{count} jobs · {apply} applied` summary tooltip.
 
 ### `GET /api/jobs/sources/*` (Dashboard)
 

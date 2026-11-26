@@ -59,27 +59,24 @@ describe('JobTimeline', () => {
     expect(screen.getByText('No jobs yet')).toBeInTheDocument()
   })
 
-  it('shows the apply count in parenthesis when positive', () => {
+  it('shows an apply icon instead of apply text when the day has applied jobs', () => {
     renderTimeline(days)
-    expect(screen.getByText('(2 apply)')).toBeInTheDocument()
-    expect(screen.queryByText('(0 apply)')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('2 applied')).toBeInTheDocument()
+    expect(screen.queryByLabelText('0 applied')).not.toBeInTheDocument()
+    expect(screen.queryByText(/apply\)/)).not.toBeInTheDocument()
   })
 
-  it('shows guidance tooltip on row hover', async () => {
+  it('shows jobs and applied counts in the row tooltip', async () => {
     const user = userEvent.setup()
     renderTimeline(days)
     await user.hover(screen.getByText('Aug 19'))
-    expect(
-      await screen.findByText(/2 of 3 jobs added Aug 19 have been applied to/),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('3 jobs · 2 applied')).toBeInTheDocument()
   })
 
-  it('shows the no-apply guidance when the day has none', async () => {
+  it('shows zero applied count in the tooltip when the day has none', async () => {
     const user = userEvent.setup()
     renderTimeline(days)
     await user.hover(screen.getByText('Aug 18'))
-    expect(
-      await screen.findByText(/Nothing applied from Aug 18 yet/),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('5 jobs · 0 applied')).toBeInTheDocument()
   })
 })

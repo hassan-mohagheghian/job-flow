@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { PaperPlaneTilt } from '@phosphor-icons/react'
 import type { JobTimelineDay } from '@/entities/job/types'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 
@@ -75,17 +76,20 @@ export function JobTimeline({ days, isLoading = false }: JobTimelineProps) {
                             {day.count}
                           </span>
                           {apply > 0 && (
-                            <span className="text-2xs tabular-nums text-muted-foreground">
-                              ({apply} apply)
-                            </span>
+                            <PaperPlaneTilt
+                              weight="fill"
+                              className="w-3 h-3 text-emerald-500"
+                              aria-label={`${apply} applied`}
+                            />
                           )}
                         </span>
                       </div>
                     </TooltipTrigger>
                     <TooltipContent side="left" className="max-w-56">
-                      {apply > 0
-                        ? `${apply} of ${day.count} jobs added ${formatDay(day.date)} have been applied to.`
-                        : `Nothing applied from ${formatDay(day.date)} yet.`}
+                      <p className="font-medium">{formatDay(day.date)}</p>
+                      <p className="tabular-nums">
+                        {day.count} {day.count === 1 ? 'job' : 'jobs'} · {apply} applied
+                      </p>
                     </TooltipContent>
                   </Tooltip>
                 )

@@ -20,8 +20,7 @@ JOBS PAGE
 │ [ toolbar: search · filters · columns ▾ ]                       │ ┌─────────────┐│
 │ ┌─────────────────────────────────────────────────────────────┐ │ │── Aug 2026 ││
 │ │ Jobs list (infinite scroll, own scroll)                     │ │ │──────────────││
-│ │ # Title  Company  Location  …                              │ │ │ Aug 19     3 ││
-│ │ # Title  Company  Location  …                              │ │ │       (2 apply)│
+│ │ # Title  Company  Location  …                              │ │ │ Aug 19     3 ✈│
 │ │ …                                                          │ │ │ Aug 18     5 ││
 │ └─────────────────────────────────────────────────────────────┘ │ │──────────────││
 │                                                                 │ │── July 2026  ││
@@ -32,7 +31,7 @@ JOBS PAGE
 ```
 
 The timeline is a responsive `w-40` (~160px) column on the **right** edge of
-the card, widening to `w-48` (~192px) at `xl` so month dividers and day/apply
+the card, widening to `w-48` (~192px) at `xl` so month dividers and day
 counts have breathing room. It is separated by a vertical border and has its own
 vertical scrollbar (`overflow-y-auto`) that is independent of the list's scroll.
 
@@ -42,8 +41,8 @@ vertical scrollbar (`overflow-y-auto`) that is independent of the list's scroll.
 | ------- | -------- |
 | Header | "JOBS ADDED" label pinned at the top of the panel. |
 | Month divider | A horizontal line with the month name ("Aug 2026") centered; rendered whenever the month changes (once per month). |
-| Day row | `Day` (e.g. `Aug 19`) on the left, `count` on the right (tabular numerals, primary color). When the day has applied-to jobs, a muted `(N apply)` line renders under the count; days with none show the count only. |
-| Day tooltip | Hovering a row shows `{apply} of {count} jobs added {day} have been applied to.`, or `Nothing applied from {day} yet.` when zero. |
+| Day row | `Day` (e.g. `Aug 19`) on the left, `count` on the right (tabular numerals, primary color). When the day has applied-to jobs, a small emerald apply icon (`PaperPlaneTilt`) renders under the count; days with none show the count only. |
+| Day tooltip | Hovering a row shows a summary of `{count} jobs · {apply} applied` (e.g. `3 jobs · 2 applied`), always including both numbers. |
 | Empty state | "No jobs yet" when there are no records. |
 | Loading state | "Loading…" while the timeline query resolves. |
 
