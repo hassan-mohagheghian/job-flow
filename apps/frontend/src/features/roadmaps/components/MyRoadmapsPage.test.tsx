@@ -2,12 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MyRoadmapsPage } from './MyRoadmapsPage'
+import { RoadmapDetailPage } from './RoadmapDetailPage'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }))
 
-const roadmapApiMock = {
+const roadmapApiMock = vi.hoisted(() => ({
   list: vi.fn(),
   get: vi.fn(),
   getByApplication: vi.fn(),
@@ -27,7 +29,7 @@ const roadmapApiMock = {
   removeResource: vi.fn(),
   linkSkill: vi.fn(),
   removeSkillLink: vi.fn(),
-}
+}))
 
 vi.mock('@/entities/roadmap/api', () => ({
   roadmapApi: roadmapApiMock,
@@ -78,7 +80,6 @@ beforeEach(() => {
 describe('MyRoadmapsPage', () => {
   it('renders roadmap cards and empty state actions', async () => {
     roadmapApiMock.list.mockResolvedValue([roadmapDetail])
-    const { MyRoadmapsPage } = await import('./MyRoadmapsPage')
     renderPage(<MyRoadmapsPage />)
 
     await waitFor(() => expect(screen.getByText('Kafka Roadmap')).toBeInTheDocument())
@@ -90,7 +91,6 @@ describe('MyRoadmapsPage', () => {
   it('creates a roadmap via the dialog', async () => {
     roadmapApiMock.list.mockResolvedValue([])
     roadmapApiMock.create.mockResolvedValue(roadmapDetail)
-    const { MyRoadmapsPage } = await import('./MyRoadmapsPage')
     renderPage(<MyRoadmapsPage />)
 
     await waitFor(() => expect(screen.getByText('No roadmaps yet')).toBeInTheDocument())
@@ -111,7 +111,6 @@ describe('MyRoadmapsPage', () => {
 describe('RoadmapDetailPage', () => {
   it('renders goal header, milestones and tasks', async () => {
     roadmapApiMock.get.mockResolvedValue(roadmapDetail)
-    const { RoadmapDetailPage } = await import('./RoadmapDetailPage')
     renderPage(<RoadmapDetailPage roadmapId="rm-1" />)
 
     await waitFor(() => expect(screen.getByText('Kafka Roadmap')).toBeInTheDocument())
@@ -125,7 +124,6 @@ describe('RoadmapDetailPage', () => {
   it('cycles task status and updates via the API', async () => {
     roadmapApiMock.get.mockResolvedValue(roadmapDetail)
     roadmapApiMock.updateTask.mockResolvedValue({ ...roadmapDetail.milestones[0].tasks[0], status: 'IN_PROGRESS' })
-    const { RoadmapDetailPage } = await import('./RoadmapDetailPage')
     renderPage(<RoadmapDetailPage roadmapId="rm-1" />)
 
     await waitFor(() => expect(screen.getByText('Read docs')).toBeInTheDocument())
@@ -139,7 +137,6 @@ describe('RoadmapDetailPage', () => {
   it('adds a milestone via the dialog', async () => {
     roadmapApiMock.get.mockResolvedValue(roadmapDetail)
     roadmapApiMock.addMilestone.mockResolvedValue({})
-    const { RoadmapDetailPage } = await import('./RoadmapDetailPage')
     renderPage(<RoadmapDetailPage roadmapId="rm-1" />)
 
     await waitFor(() => expect(screen.getByText('Kafka Roadmap')).toBeInTheDocument())
@@ -159,7 +156,6 @@ describe('RoadmapDetailPage', () => {
   it('adds a note to a milestone', async () => {
     roadmapApiMock.get.mockResolvedValue(roadmapDetail)
     roadmapApiMock.addNote.mockResolvedValue({})
-    const { RoadmapDetailPage } = await import('./RoadmapDetailPage')
     renderPage(<RoadmapDetailPage roadmapId="rm-1" />)
 
     await waitFor(() => expect(screen.getByText('Read docs')).toBeInTheDocument())
@@ -179,7 +175,6 @@ describe('RoadmapDetailPage', () => {
   it('links a skill to a milestone via the popover', async () => {
     roadmapApiMock.get.mockResolvedValue(roadmapDetail)
     roadmapApiMock.linkSkill.mockResolvedValue({})
-    const { RoadmapDetailPage } = await import('./RoadmapDetailPage')
     renderPage(<RoadmapDetailPage roadmapId="rm-1" />)
 
     await waitFor(() => expect(screen.getByText('Read docs')).toBeInTheDocument())

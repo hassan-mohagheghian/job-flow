@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RejectionInsightsPanel } from './RejectionInsightsPanel'
@@ -57,7 +57,9 @@ describe('RejectionInsightsPanel', () => {
       screen.getByTestId('rejection-top-causes'),
     )
     expect(screen.getByText('3 rejected · 2 analyzed')).toBeInTheDocument()
-    expect(screen.getByText('Skills not matching')).toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('rejection-top-causes')).getByText('Skills not matching'),
+    ).toBeInTheDocument()
     expect(screen.getByText('Kafka Engineer · Tech Corp')).toBeInTheDocument()
     expect(screen.getByText('Missing Kafka skill')).toBeInTheDocument()
     expect(screen.getByText(/Likely rejected due to the missing Kafka skill\./)).toBeInTheDocument()
