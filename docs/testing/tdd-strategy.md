@@ -27,17 +27,37 @@ The refactoring follows a **test-after** strategy for structural migration:
 - Test FastAPI endpoints with TestClient
 - Test request/response schemas
 
+## Baseline
+
+The accumulated suite is the **baseline** (`docs/testing/baseline.md`). Every
+change must keep it green and add its own tests to it (AGENTS.md rule 19):
+
+- Run the baseline before coding and record its state in the implementation
+  prompt's `## Baseline` section.
+- Write the new tests first (red), implement (green), then run the **full**
+  baseline again — not only the touched tests.
+- Never delete, skip, `xfail`, or weaken a baseline test to make a change pass.
+
 ## Running Tests
 
+Tests run in Docker only (AGENTS.md rule 18):
+
 ```bash
-# Core tests (queue, services)
-python -m pytest apps/backend/tests/test_core/ apps/backend/tests/test_services/ -q
+# Backend pytest (all suites)
+./scripts/docker-test.sh backend
 
-# API tests (requires httpx2)
-python -m pytest apps/backend/tests/test_api/ -q
+# Frontend vitest (all suites)
+./scripts/docker-test.sh frontend
 
-# All tests
-python -m pytest apps/backend/tests/ -q
+# Full baseline: both suites in parallel
+./scripts/docker-test.sh all
+./scripts/check-version.sh
+```
+
+Frontend static checks (host is fine):
+
+```bash
+cd apps/frontend && npm run lint && npm run typecheck
 ```
 
 ## Test Fixtures

@@ -220,6 +220,9 @@ docs/                          # Full documentation index
 
 ## Testing
 
+The accumulated test suite is the **baseline**: every change must keep it green
+and add its own tests to it. See `docs/testing/baseline.md` and AGENTS.md rule 19.
+
 ```bash
 # Backend (1145+ tests)
 uv run pytest apps/backend/tests/ -v
@@ -237,6 +240,9 @@ uv run pytest apps/backend/tests/ -v && cd apps/frontend && npx vitest run
 ./start test backend --coverage   # with coverage report
 ./start test frontend --coverage
 ```
+
+> AI agents must run tests through `./scripts/docker-test.sh` (AGENTS.md rule 18),
+> never the host commands above.
 
 ## Documentation
 

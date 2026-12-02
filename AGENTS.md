@@ -127,6 +127,7 @@ app/
 16. **EDD is incremental: domain events are always defined, emitted and documented — but pub/sub is deferred.** Domain events are immutable facts (dataclasses extending `shared.domain.domain_event.DomainEvent`) defined in each context's `domain/events.py`. Services **collect and emit** them through the context's event publisher port during business operations, but the default implementation is an **in-memory collector** (no Redis, no SSE, no outbox) until a transport phase lands. Rules: (a) every event gets a catalog entry under `docs/domain/<context>/events.md` (trigger, payload, when it fires, consumers) — documenting the event is non-negotiable even if nothing consumes it yet; (b) events are emitted by the service that performs the state change, never by callers; (c) event emission must be **best-effort** and never change business behavior; (d) tests assert emitted events via the collector; (e) do **not** build pub/sub/outbox infrastructure in the same change as the events themselves — wire the port to a real transport in a dedicated later phase.
 17. **Never read generated/cache files** — they are regenerable artifacts with zero reasoning value (pure token burn): Python `__pycache__/`, `*.pyc`, `.venv/`, `.pytest_cache/`, `.ruff_cache/`, `.mypy_cache/`, `.coverage`, `*.egg-info/`; JS/TS `node_modules/`, `.next/`, `dist/`, `build/`, `coverage/`, `*.tsbuildinfo`, `.vite/`, `.turbo/`, `*.map`. Read the sources (`package.json`, `pyproject.toml`) instead; view lockfiles (`uv.lock`, `package-lock.json`, `pnpm-lock.yaml`) only to answer exact-version questions.
 18. **All tests MUST run in Docker — never on the host.** Agents must use `./scripts/docker-test.sh` (or `start terraform test <backend|frontend|all>`, which calls it) — separate capped containers: backend pytest + frontend vitest, each limited to 1/4 host CPUs and 1/8 host RAM. Direct host runs (`uv run pytest`, `npx vitest`, `./start test`) are forbidden for agents because they pollute the host env and hog CPU/RAM. Note: `docker stats` CPU % is per-core, so `100%` there = 1 fully-used core = the 1/4-host cap working as intended. **Never run Terraform production before the tests pass:** `start terraform up` is production-only and runs NO tests — always run `start terraform test all` first (do not pass `--no-build` unless the user explicitly asks).
+19. **The baseline is a hard gate: pass it, then extend it.** The baseline is the repo's accumulated regression contract (`docs/testing/baseline.md`): every backend pytest + frontend vitest test, plus the version and migration gates. Run it **before** coding and record the starting state in the implementation prompt's `## Baseline` section; run the **full** baseline again before declaring the task done. The new feature's tests join the baseline in the same change, so every later feature must keep them green. Never delete, skip, `xfail`, `.only`, or weaken a baseline test to make a change pass — fix the code instead. If behavior intentionally changes, update the affected test in the same commit and document why. Never leave a red baseline for a follow-up task.
 
 ## Versioning
 
@@ -164,6 +165,22 @@ for documentation only:
 ./scripts/docker-test.sh all       # both in parallel
 ```
 
+### Baseline gate
+
+The baseline is the accumulated regression contract defined in
+`docs/testing/baseline.md` (rule 19). It is directory-defined: every test under
+`apps/backend/tests/` and every `*.test.ts(x)` under `apps/frontend/src/` is
+baseline, so a new test file joins it automatically when committed.
+
+- **Before coding:** run the baseline and record its state in the prompt's
+  `## Baseline` section (green, or exact pre-existing failures/counts).
+- **Before finishing:** the full baseline **plus** the feature's new tests must
+  pass. Run the whole suite, not only the touched tests.
+- **Never** skip, delete, `xfail`, `.only`, or weaken a baseline test to go
+  green; fix the code. Intentional behavior changes update the affected test in
+  the same commit with a documented reason.
+- A red baseline blocks every feature that follows — never leave one behind.
+
 ## Development Workflow
 
 Investigate → Write implementation prompt → Update tests/docs → Code → Refine. Code, tests, and docs must never drift.
@@ -175,14 +192,15 @@ Investigate → Write implementation prompt → Update tests/docs → Code → R
    - Read the existing tests for the module to learn conventions and expected behavior.
    - Understand the affected module and its neighbors; preserve architecture boundaries
      (contexts must not cross-import).
+   - Run the baseline (`docs/testing/baseline.md`) and note its starting state.
 2. **Write the implementation prompt (mandatory, before coding)**
    - After completing investigation and planning, create a new file in `implementation-history/`:
      `NNN_scope_title.md` (e.g. `062_feature_foo_bar.md`).
    - `NNN` is the next sequential number (highest existing + 1), 3-digit padded.
    - `scope` is one of `feature`, `refactor`, `fix`, `chore`, `docs`, `ux`.
    - Add a `# Prompt NNN - <Title>` header and record the objective, current state,
-      implementation steps, testing requirements and constraints (match the style of
-      `implementation-history/061_processing_drawer_action_buttons.md`).
+      baseline state, implementation steps, testing requirements and constraints (match
+      the style of `implementation-history/061_processing_drawer_action_buttons.md`).
    - Follow the template and token-efficiency rules in `implementation-history/README.md`
       (reference files/docs by path, never paste contents; read only the prompts
       relevant to the affected modules, not the whole folder).
@@ -192,17 +210,20 @@ Investigate → Write implementation prompt → Update tests/docs → Code → R
    - Write or update the test(s) that describe the new behavior first (TDD red phase).
    - Update the affected docs (API, domain, architecture, UX) to reflect the planned
      behavior before implementing it.
+   - These tests extend the baseline (rule 19); they are not optional extras.
 4. **Code**
    - Implement the minimal, focused change to make the tests pass (TDD green phase).
    - Keep tests and docs in sync as you code — no drift between code, tests, and docs.
 5. **Refine (after coding)**
-   - Run the relevant test suite and fix failures.
-    - Refactor for clarity, then run the checks for the changed layer:
-      - Backend: `./scripts/docker-test.sh backend`
-      - Frontend: `./scripts/docker-test.sh frontend` plus `npm run lint` and `npm run typecheck`
+   - Run the **full** baseline — not only the touched tests — and fix failures:
+     - Backend: `./scripts/docker-test.sh backend`
+     - Frontend: `./scripts/docker-test.sh frontend` plus `npm run lint` and `npm run typecheck`
+     - Both: `./scripts/docker-test.sh all` and `./scripts/check-version.sh`
+   - Confirm the feature's new tests are green and recorded in the prompt's
+     `## Baseline` section.
    - Re-read your change against the tests and docs and tighten anything inaccurate.
 
-Rule: a change must not alter behavior without the corresponding test and doc updates.
+Rule: a change must not alter behavior without the corresponding test and doc updates. A change is not done until the full baseline and its new tests pass.
 
 ## Documentation Entry Points
 
@@ -212,5 +233,6 @@ Rule: a change must not alter behavior without the corresponding test and doc up
 | `docs/domain/overview.md`  | Core entities and business rules                                 |
 | `docs/architecture/overview.md` | System design overview                                       |
 | `docs/api/API.md`          | API overview                                                     |
+| `docs/testing/baseline.md` | Test baseline: hard gate, lifecycle, integrity rules             |
 | `docs/ux/DESIGN.md`        | Product & UX design overview + wireframes                        |
 | `docs/`                    | Full documentation (ai/, api/, architecture/, domain/, ux/, ...) |

@@ -42,6 +42,10 @@ Every prompt follows the same skeleton, in this order, with **plain
 ## Current State                   Facts about today's code, not a plan.
                                    Reference exact file paths + line numbers.
 
+## Baseline                        Starting state of the full suite (green, or
+                                   exact pre-existing failures/counts) and the
+                                   test files this change adds to the baseline.
+
 ## Changes                         Concrete, ordered edit list. Name files, hooks,
                                    components, routers, schemas, migrations.
 
@@ -86,9 +90,14 @@ windows**. Read this section before creating or reading a prompt.
 
 ## Workflow
 
-1. **Investigate** the relevant docs and code (AGENTS.md step 1).
+1. **Investigate** the relevant docs and code (AGENTS.md step 1), then run the
+   baseline (`docs/testing/baseline.md`) and note its starting state.
 2. **Create the prompt file** here with the next number — this is
-   non-negotiable before any code is written.
-3. **Write tests + update docs first** (TDD red phase).
+   non-negotiable before any code is written. Record the baseline state under
+   `## Baseline`.
+3. **Write tests + update docs first** (TDD red phase). These tests extend the
+   baseline (AGENTS.md rule 19).
 4. **Implement** (TDD green phase).
-5. **Commit** the prompt file together with the code change.
+5. **Run the full baseline** — it and the new tests must both pass — then
+   record the post-change state and the test files added under `## Baseline`.
+6. **Commit** the prompt file together with the code change.
